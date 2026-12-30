@@ -52,8 +52,7 @@ const fortunes = [
 "Вас ждёт приятная встреча с соседом, который угостит вас чем-то вкусным.",
 "Вы найдёте время на полноценный отдых и восстановление сил.",
 "В новом году вы сможете избавиться от одной вредной привычки.",
-"Вы
-получите приглашение на свадьбу или другое радостное событие.",
+"Вы получите приглашение на свадьбу или другое радостное событие.",
 "Вас ожидает неожиданный сюрприз в виде хорошей погоды в нужный день.",
 "Вы наконец-то посмотрите сериал, который все советуют, и он вам понравится.",
 "В новом году вы научитесь чему-то новому в профессиональной сфере.",
@@ -62,35 +61,26 @@ const fortunes = [
 "Вы сможете купить билеты на мероприятие мечты по выгодной цене.",
 "В новом году вы почувствуете, что ваша жизнь движется в правильном направлении.",
 "Вы завершите год с чувством глубокого удовлетворения и радости, а новый начнёте с улыбки."
-];
-
-function normalize(value: string) {
-  return value.trim().replace(/\s+/g, " ").toLocaleLowerCase("ru-RU");
+];function normalize(value: string) {return value.trim().replace(/\s+/g, " ").toLocaleLowerCase("ru-RU");
 }
-
 export async function POST(request: Request) {
   try {
     const { name } = await request.json();
-
     if (typeof name !== "string" || name.trim().length < 5 || name.length > 120) {
       return NextResponse.json(
         { error: "Проверьте, пожалуйста, правильность ФИО." },
         { status: 400 }
       );
     }
-
     const rawEmployees = process.env.EMPLOYEES_JSON;
     const secret = process.env.ASSIGNMENT_SECRET;
-
     if (!rawEmployees || !secret || secret.length < 24) {
       return NextResponse.json(
         { error: "Сайт ещё не настроен. Пожалуйста, сообщите организатору." },
         { status: 503 }
       );
     }
-
     let employees: string[];
-
     try {
       employees = JSON.parse(rawEmployees);
     } catch {
@@ -99,7 +89,6 @@ export async function POST(request: Request) {
         { status: 500 }
       );
     }
-
     if (
       !Array.isArray(employees) ||
       !employees.every((item) => typeof item === "string")
@@ -109,31 +98,25 @@ export async function POST(request: Request) {
         { status: 500 }
       );
     }
-
     const wanted = normalize(name);
     const valid = employees.some(
       (employee) => normalize(employee) === wanted
     );
-
     if (!valid) {
       return NextResponse.json(
         { error: "Не нашли это имя в списке сотрудников. Проверьте написание ФИО." },
         { status: 404 }
       );
     }
-
     const digest = createHmac("sha256", secret)
       .update(wanted, "utf8")
       .digest();
-
     const index = digest.readUInt32BE(0) % fortunes.length;
-
     return NextResponse.json(
       { fortune: fortunes[index] },
       {
         headers: { "Cache-Control": "no-store, max-age=0" }
-      }
-    );
+      } );
   } catch {
     return NextResponse.json(
       { error: "Не удалось обработать запрос. Попробуйте ещё раз." },
