@@ -1,5 +1,6 @@
- import { createHmac } from "crypto";
+import { createHmac, timingSafeEqual } from "crypto";
 import { NextResponse } from "next/server";
+
 const fortunes = [
 "В новом году вас ждёт неожиданный комплимент, который поднимет настроение на целую неделю.",
 "Вы найдёте деньги в старой куртке — приятный сюрприз из прошлого.",
@@ -61,66 +62,45 @@ const fortunes = [
 "Вы сможете купить билеты на мероприятие мечты по выгодной цене.",
 "В новом году вы почувствуете, что ваша жизнь движется в правильном направлении.",
 "Вы завершите год с чувством глубокого удовлетворения и радости, а новый начнёте с улыбки."
-];function normalize(value: string) {return value.trim().replace(/\s+/g, " ").toLocaleLowerCase("ru-RU");
+];
+
+function normalize(value: string) {
+  return value.trim().replace(/\s+/g, " ").toLocaleLowerCase("ru-RU");
 }
+
 export async function POST(request: Request) {
   try {
     const { name } = await request.json();
     if (typeof name !== "string" || name.trim().length < 5 || name.length > 120) {
-      return NextResponse.json(
-        { error: "Проверьте, пожалуйста, правильность ФИО." },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Проверьте, пожалуйста, правильность ФИО." }, { status: 400 });
     }
     const rawEmployees = process.env.EMPLOYEES_JSON;
     const secret = process.env.ASSIGNMENT_SECRET;
     if (!rawEmployees || !secret || secret.length < 24) {
-      return NextResponse.json(
-        { error: "Сайт ещё не настроен. Пожалуйста, сообщите организатору." },
-        { status: 503 }
-      );
+      return NextResponse.json({ error: "Сайт ещё не настроен. Пожалуйста, сообщите организатору." }, { status: 503 });
     }
     let employees: string[];
     try {
       employees = JSON.parse(rawEmployees);
     } catch {
-      return NextResponse.json(
-        { error: "Ошибка настройки списка сотрудников." },
-        { status: 500 }
-      );
+      return NextResponse.json({ error: "Ошибка настройки списка сотрудников." }, { status: 500 });
     }
-    if (
-      !Array.isArray(employees) ||
-      !employees.every((item) => typeof item === "string")
-    ) {
-      return NextResponse.json(
-        { error: "Ошибка настройки списка сотрудников." },
-        { status: 500 }
-      );
+    if (!Array.isArray(employees) || !employees.every((item) => typeof item === "string")) {
+      return NextResponse.json({ error: "Ошибка настройки списка сотрудников." }, { status: 500 });
     }
+
     const wanted = normalize(name);
-    const valid = employees.some(
-      (employee) => normalize(employee) === wanted
-    );
+    const valid = employees.some((employee) => normalize(employee) === wanted);
     if (!valid) {
-      return NextResponse.json(
-        { error: "Не нашли это имя в списке сотрудников. Проверьте написание ФИО." },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "Не нашли это имя в списке сотрудников. Проверьте написание ФИО." }, { status: 404 });
     }
-    const digest = createHmac("sha256", secret)
-      .update(wanted, "utf8")
-      .digest();
+
+    const digest = createHmac("sha256", secret).update(wanted, "utf8").digest();
     const index = digest.readUInt32BE(0) % fortunes.length;
-    return NextResponse.json(
-      { fortune: fortunes[index] },
-      {
-        headers: { "Cache-Control": "no-store, max-age=0" }
-      } );
+    return NextResponse.json({ fortune: fortunes[index] }, {
+      headers: { "Cache-Control": "no-store, max-age=0" }
+    });
   } catch {
-    return NextResponse.json(
-      { error: "Не удалось обработать запрос. Попробуйте ещё раз." },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "Не удалось обработать запрос. Попробуйте ещё раз." }, { status: 400 });
   }
 }
